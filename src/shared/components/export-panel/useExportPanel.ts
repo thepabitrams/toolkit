@@ -13,6 +13,21 @@ interface UseExportPanelReturn {
   downloadError: Error | null;
 }
 
+const resolveFileExtension = (fileReference: FileReference): string => {
+  const nameExtension = fileReference.name.includes('.')
+    ? fileReference.name.split('.').pop() || ''
+    : '';
+
+  if (nameExtension) return nameExtension.toLowerCase();
+
+  const mimeType = fileReference.type || '';
+  const mimeExtension = mimeType.split('/')[1] || '';
+  if (mimeExtension === 'jpeg') return 'jpg';
+  if (mimeExtension) return mimeExtension.toLowerCase();
+
+  return 'png';
+};
+
 export const useExportPanel = ({
   fileReference,
 }: UseExportPanelOptions): UseExportPanelReturn => {
@@ -33,13 +48,11 @@ export const useExportPanel = ({
         const rawFileObject = await getRawFile(fileReference.storageKey);
         if (!rawFileObject) throw new Error('Failed to read file from OPFS');
 
-        const fileExtension = fileReference.name.includes('.')
-          ? fileReference.name.split('.').pop()
-          : 'png';
+        const resolvedExtension = resolveFileExtension(fileReference);
 
         const completeFileName = fileName
-          ? `${fileName}.${fileExtension}`
-          : fileReference.name;
+          ? `${fileName}.${resolvedExtension}`
+          : `${fileReference.name}.${resolvedExtension}`;
 
         const fileObjectUrl = URL.createObjectURL(rawFileObject);
         const downloadAnchorElement = document.createElement('a');

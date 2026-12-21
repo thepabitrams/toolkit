@@ -118,6 +118,16 @@ export function AddText({ toolId }: AddTextProps): React.JSX.Element {
       if (!activeOriginalFileReference) return;
       setIsUploading(true);
       try {
+        if (activeProcessedFileReference) {
+          const stagedChildren = stagedFileReferences.filter(
+            (stagedFileReference) =>
+              stagedFileReference.parentId === activeProcessedFileReference.id
+          );
+          for (const stagedChild of stagedChildren) {
+            await deleteFile(STAGED_BUCKET, stagedChild.name);
+          }
+        }
+
         const resolvedMimeType = processedBlob.type || 'image/png';
         const fileExtension = resolvedMimeType.split('/')[1] || 'png';
 
@@ -160,7 +170,9 @@ export function AddText({ toolId }: AddTextProps): React.JSX.Element {
       activeOriginalFileReference,
       activeProcessedFileReference,
       processedFileReferences,
+      stagedFileReferences,
       save,
+      deleteFile,
     ]
   );
 

@@ -8,9 +8,24 @@ import type { FileReference } from '@/shared/store/file-store';
 interface ExportPanelProperties {
   fileReference: FileReference | null;
   defaultFileName?: string;
-  handleClearFiles: () => Promise<void>;
+  handleClearFiles?: () => Promise<void>;
   handleStageFile: () => Promise<void>;
 }
+
+const resolveFileExtension = (fileReference: FileReference): string => {
+  const nameExtension = fileReference.name.includes('.')
+    ? fileReference.name.split('.').pop() || ''
+    : '';
+
+  if (nameExtension) return nameExtension.toLowerCase();
+
+  const mimeType = fileReference.type || '';
+  const mimeExtension = mimeType.split('/')[1] || '';
+  if (mimeExtension === 'jpeg') return 'jpg';
+  if (mimeExtension) return mimeExtension.toLowerCase();
+
+  return 'png';
+};
 
 export const ExportPanel: React.FC<ExportPanelProperties> = ({
   fileReference,
@@ -46,9 +61,7 @@ export const ExportPanel: React.FC<ExportPanelProperties> = ({
 
   if (!fileReference) return null;
 
-  const fileExtensionForInput = fileReference.name.includes('.')
-    ? fileReference.name.split('.').pop() || ''
-    : '';
+  const resolvedExtension = resolveFileExtension(fileReference);
 
   return (
     <div className="flex w-full flex-col p-4 sm:p-6">
@@ -63,7 +76,7 @@ export const ExportPanel: React.FC<ExportPanelProperties> = ({
           onChange={(changeEvent) => setFileNameInput(changeEvent.target.value)}
           placeholder="Enter file name..."
           disabled={isDownloadingFile}
-          suffix={fileExtensionForInput ? `.${fileExtensionForInput}` : undefined}
+          suffix={resolvedExtension ? `.${resolvedExtension}` : undefined}
           fullWidth
         />
       </div>
