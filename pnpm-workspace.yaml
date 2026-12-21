@@ -9,4 +9,10 @@ allowBuilds:
   workerd: true
 
 minimumReleaseAgeExclude:
-  - astro@7.4.1
+  - astro@7.4.1 || 7.4.12
+  - '@astrojs/cloudflare@14.4.8'
+  - '@astrojs/markdown-satteri@0.4.10'
+  - '@astrojs/sitemap@3.7.5'
+  - '@astrojs/vite-plugin-astro@0.1.3'
+  - '@astrojs/react-renderer@0.1.3'
+  - '@astrojs/react@7.1.9'

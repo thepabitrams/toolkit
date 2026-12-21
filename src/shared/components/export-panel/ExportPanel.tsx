@@ -1,47 +1,25 @@
+// src/shared/components/export-panel/ExportPanel.tsx
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/core/components/ui/Button';
-import { ActionButton } from '@/shared/components/action-button';
 import { Input } from '@/core/components/ui/Input';
 import { useExportPanel } from './useExportPanel';
 import type { FileReference } from '@/shared/store/file-store';
 
 interface ExportPanelProperties {
   fileReference: FileReference | null;
-  actionVariant: 'single' | 'multiple';
   defaultFileName?: string;
   handleClearFiles: () => Promise<void>;
-  currentToolSlug: string;
-  handleToolSelection: (selectedToolSlug: string, variant: 'single' | 'multiple') => Promise<void>;
-}
-
-function getFileExtensionFromMimeType(mimeType: string): string {
-  const mimeTypeExtensionMap: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/gif': 'gif',
-    'image/bmp': 'bmp',
-    'image/tiff': 'tiff',
-    'image/svg+xml': 'svg',
-    'application/pdf': 'pdf',
-    'application/zip': 'zip',
-    'text/plain': 'txt',
-    'application/json': 'json',
-  };
-  return mimeTypeExtensionMap[mimeType] || '';
+  handleStageFile: () => Promise<void>;
 }
 
 export const ExportPanel: React.FC<ExportPanelProperties> = ({
   fileReference,
-  actionVariant,
   defaultFileName = 'download',
-  handleClearFiles,
-  currentToolSlug,
-  handleToolSelection,
+  handleStageFile,
 }): React.JSX.Element | null => {
   const [fileNameInput, setFileNameInput] = useState('');
-  const { handleDownload, isDownloadingFile } = useExportPanel({ fileReference, variant: actionVariant });
+  const [isStagingFile, setIsStagingFile] = useState(false);
+  const { handleDownload, isDownloadingFile } = useExportPanel({ fileReference });
 
   useEffect(() => {
     if (fileReference) {
@@ -54,16 +32,27 @@ export const ExportPanel: React.FC<ExportPanelProperties> = ({
 
   const handleDownloadClick = async (): Promise<void> => {
     await handleDownload(fileNameInput);
-    // Removed the fucking handleClearFiles() so files don't get deleted instantly
   };
 
-  const fileExtensionForInput = fileReference ? getFileExtensionFromMimeType(fileReference.type) : '';
+  const handleStageClick = async (): Promise<void> => {
+    if (!fileReference || isStagingFile) return;
+    setIsStagingFile(true);
+    try {
+      await handleStageFile();
+    } finally {
+      setIsStagingFile(false);
+    }
+  };
 
   if (!fileReference) return null;
 
+  const fileExtensionForInput = fileReference.name.includes('.')
+    ? fileReference.name.split('.').pop() || ''
+    : '';
+
   return (
-    <div className="flex flex-col w-full p-4 sm:p-6">
-      <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+    <div className="flex w-full flex-col p-4 sm:p-6">
+      <h3 className="mb-3 text-sm font-medium text-gray-900 dark:text-white">
         Download
       </h3>
 
@@ -79,19 +68,21 @@ export const ExportPanel: React.FC<ExportPanelProperties> = ({
         />
       </div>
 
-      <div className="border-t border-gray-200/60 dark:border-gray-700/60 pt-4 mt-2">
+      <div className="mt-2 border-t border-gray-200/60 pt-4 dark:border-gray-700/60">
         <div className="flex items-center justify-between gap-3">
-          <ActionButton
-            currentToolSlug={currentToolSlug}
-            actionVariant={actionVariant}
-            handleToolSelection={handleToolSelection}
-            className="flex-1"
-          />
+          <Button
+            onClick={handleStageClick}
+            variant="ghost"
+            disabled={!fileReference || isStagingFile}
+            className="flex-1 rounded-lg px-5 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-blue-600 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-blue-400"
+          >
+            {isStagingFile ? 'Staging...' : 'Stage file'}
+          </Button>
           <Button
             onClick={handleDownloadClick}
             variant="primary"
             disabled={!fileReference || isDownloadingFile}
-            className="flex-1 px-5 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isDownloadingFile ? 'Downloading...' : 'Download'}
           </Button>
