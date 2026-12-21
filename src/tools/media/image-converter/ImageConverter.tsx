@@ -1,7 +1,9 @@
+// src/tools/media/image-converter/ImageConverter.tsx
 import { useState, useCallback, useEffect } from 'react';
 import { motion, type Variants } from 'motion/react';
 import { useFileStore } from '@/shared/store/file-store';
-import { GalleryUploader } from '@/shared/components/uploaders';
+import type { FileReference } from '@/shared/store/file-store';
+import { GalleryUploader, StagedGallery } from '@/shared/components/uploaders';
 import { FileCard } from '@/shared/components/file-card';
 import { ExportPanel } from '@/shared/components/export-panel';
 import { ConverterPanel, ConvertedFileCard } from './components';
@@ -12,6 +14,7 @@ import { spring, stagger } from '@/config/motion';
 
 const ORIGINAL_BUCKET = 'original';
 const PROCESS_BUCKET = 'process';
+const STAGED_BUCKET = 'staged';
 const MAXIMUM_TOOL_FILES = 15;
 
 const FORMAT_LABEL_BY_MIME: Record<OutputFormat, string> = {
@@ -50,12 +53,31 @@ interface ImageConverterProps {
   toolId: string;
 }
 
+const extractNumberFromName = (name: string, prefix: string): number => {
+  const baseName = name.replace(/\.[^.]+$/, '');
+  const match = baseName.match(new RegExp(`^${prefix}(\\d+)$`));
+  return match ? parseInt(match[1], 10) : 0;
+};
+
+const getNextNumber = (
+  fileReferences: FileReference[],
+  prefix: string
+): number => {
+  const highestNumber = fileReferences.reduce(
+    (maximumNumber, fileReference) =>
+      Math.max(maximumNumber, extractNumberFromName(fileReference.name, prefix)),
+    0
+  );
+  return highestNumber + 1;
+};
+
 export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Element {
   const {
     init,
     upload,
     save,
     selectAll,
+    deleteFile,
     deleteBucket,
     moveToTool,
     getRawFile,
@@ -78,6 +100,7 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
 
   const originalFileReferences = selectAll(ORIGINAL_BUCKET);
   const processFileReferences = selectAll(PROCESS_BUCKET);
+  const stagedFileReferences = selectAll(STAGED_BUCKET);
 
   const activeOriginalFileReference =
     originalFileReferences.find((fileReference) => fileReference.id === activeFileId) ||
@@ -148,20 +171,41 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
 
     const { convertedFile, previewFile } = conversionResults[0];
 
-    const existingProcessIndex = activeConvertedFileReference
-      ? processFileReferences.findIndex(
-          (fileReference) => fileReference.id === activeConvertedFileReference.id
-        )
-      : -1;
-
     try {
+      if (activeConvertedFileReference) {
+        const stagedChildren = stagedFileReferences.filter(
+          (stagedFileReference) =>
+            stagedFileReference.parentId === activeConvertedFileReference.id
+        );
+        for (const stagedChild of stagedChildren) {
+          await deleteFile(STAGED_BUCKET, stagedChild.name);
+        }
+      }
+
+      const existingProcessIndex = activeConvertedFileReference
+        ? processFileReferences.findIndex(
+            (fileReference) => fileReference.id === activeConvertedFileReference.id
+          )
+        : -1;
+
+      const saveSlotIndex =
+        existingProcessIndex >= 0
+          ? existingProcessIndex
+          : processFileReferences.length;
+
+      const processName = activeConvertedFileReference
+        ? activeConvertedFileReference.name.replace(/\.[^.]+$/, '')
+        : `process${getNextNumber(processFileReferences, 'process')}`;
+
       await save(
         [convertedFile],
         PROCESS_BUCKET,
         MAXIMUM_TOOL_FILES,
         activeOriginalFileReference.id,
-        existingProcessIndex >= 0 ? existingProcessIndex : undefined
+        saveSlotIndex,
+        processName
       );
+
       replacePreviewFile(activeOriginalFileReference.id, previewFile);
       setConvertedFormatByFileId((previousFormats) => ({
         ...previousFormats,
@@ -174,36 +218,87 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
     activeOriginalFileReference,
     activeConvertedFileReference,
     processFileReferences,
+    stagedFileReferences,
     convertFiles,
     getRawFile,
     replacePreviewFile,
     save,
+    deleteFile,
     selectedFormat,
     outputQuality,
   ]);
 
+  const handleStageFile = useCallback(async (): Promise<void> => {
+    if (!activeConvertedFileReference) return;
+
+    const alreadyStaged = stagedFileReferences.some(
+      (stagedFileReference) =>
+        stagedFileReference.parentId === activeConvertedFileReference.id
+    );
+    if (alreadyStaged) return;
+
+    try {
+      const rawFile = await getRawFile(activeConvertedFileReference.storageKey);
+      if (!rawFile) return;
+
+      const resolvedMimeType = activeConvertedFileReference.type || 'image/png';
+      const fileExtension = resolvedMimeType.split('/')[1] || 'png';
+      const stagedName = `staged${getNextNumber(stagedFileReferences, 'staged')}`;
+
+      const stagedFile = new File(
+        [rawFile],
+        `${stagedName}.${fileExtension}`,
+        { type: resolvedMimeType }
+      );
+
+      await save(
+        [stagedFile],
+        STAGED_BUCKET,
+        MAXIMUM_TOOL_FILES,
+        activeConvertedFileReference.id,
+        stagedFileReferences.length,
+        stagedName
+      );
+    } catch (caughtError) {
+      console.warn('Stage failed:', caughtError);
+    }
+  }, [activeConvertedFileReference, stagedFileReferences, getRawFile, save]);
+
+  const handleBatchMoveToTool = useCallback(
+    async (targetToolSlug: string): Promise<void> => {
+      if (!targetToolSlug || stagedFileReferences.length === 0) return;
+
+      for (const stagedFileReference of stagedFileReferences) {
+        const matchingProcessedFile = processFileReferences.find(
+          (processedFile) => processedFile.id === stagedFileReference.parentId
+        );
+
+        if (!matchingProcessedFile) continue;
+
+        await moveToTool(matchingProcessedFile.name, targetToolSlug);
+        await deleteFile(STAGED_BUCKET, stagedFileReference.name);
+      }
+
+      window.location.href = `/${targetToolSlug}`;
+    },
+    [stagedFileReferences, processFileReferences, moveToTool, deleteFile]
+  );
+
   const handleClearWorkspace = useCallback(async (): Promise<void> => {
     await deleteBucket(ORIGINAL_BUCKET);
     await deleteBucket(PROCESS_BUCKET);
+    await deleteBucket(STAGED_BUCKET);
     setPreviewFileByFileId({});
     setConvertedFormatByFileId({});
     setActiveFile(null);
   }, [deleteBucket, setActiveFile]);
 
-  const handleToolSelection = useCallback(
-    async (targetToolSlug: string): Promise<void> => {
-      if (!targetToolSlug || !activeConvertedFileReference) return;
-      await moveToTool(activeConvertedFileReference.name, targetToolSlug);
-      window.location.href = `/${targetToolSlug}`;
-    },
-    [moveToTool, activeConvertedFileReference]
-  );
-
   const hasActiveOriginalFileReference = !!activeOriginalFileReference;
   const hasConvertedFileReference = !!activeConvertedFileReference;
+  const hasStagedFileReferences = stagedFileReferences.length > 0;
 
   return (
-    <div className="w-full flex flex-col gap-6 py-2">
+    <div className="flex w-full flex-col gap-6 py-2">
       <div className="w-full">
         <GalleryUploader
           originalFileReferences={originalFileReferences}
@@ -219,15 +314,15 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
           variants={workspaceContainerVariants}
           initial="hidden"
           animate="visible"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start"
+          className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12"
         >
-          <motion.div variants={workspaceCardVariants} className="lg:col-span-8 w-full">
-            <Card className="w-full h-full p-0 overflow-hidden flex flex-col">
+          <motion.div variants={workspaceCardVariants} className="w-full lg:col-span-8">
+            <Card className="flex h-full w-full flex-col overflow-hidden p-0">
               <FileCard fileReference={activeOriginalFileReference} />
             </Card>
           </motion.div>
 
-          <motion.div variants={workspaceCardVariants} className="lg:col-span-4 w-full">
+          <motion.div variants={workspaceCardVariants} className="w-full lg:col-span-4">
             <Card className="w-full p-0">
               <ConverterPanel
                 selectedFormat={selectedFormat}
@@ -249,10 +344,10 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
           variants={workspaceContainerVariants}
           initial="hidden"
           animate="visible"
-          className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mt-6 items-start"
+          className="mt-6 grid grid-cols-1 items-start gap-4 sm:gap-6 md:grid-cols-2"
         >
           <motion.div variants={workspaceCardVariants} className="col-span-1 w-full">
-            <Card className="w-full h-full p-0 overflow-hidden flex flex-col">
+            <Card className="flex h-full w-full flex-col overflow-hidden p-0">
               <ConvertedFileCard
                 fileReference={activeConvertedFileReference}
                 previewFile={activePreviewFile}
@@ -262,17 +357,30 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
           </motion.div>
 
           <motion.div variants={workspaceCardVariants} className="col-span-1 w-full">
-            <Card className="w-full p-0 overflow-hidden">
+            <Card className="w-full overflow-hidden p-0">
               <ExportPanel
                 fileReference={activeConvertedFileReference}
-                actionVariant="single"
                 defaultFileName={activeConvertedFileReference.name}
                 handleClearFiles={handleClearWorkspace}
-                currentToolSlug={toolId}
-                handleToolSelection={handleToolSelection}
+                handleStageFile={handleStageFile}
               />
             </Card>
           </motion.div>
+        </motion.div>
+      )}
+
+      {hasStagedFileReferences && (
+        <motion.div
+          variants={workspaceCardVariants}
+          initial="hidden"
+          animate="visible"
+          className="w-full"
+        >
+          <StagedGallery
+            stagedFileReferences={stagedFileReferences}
+            currentToolSlug={toolId}
+            handleBatchMoveToTool={handleBatchMoveToTool}
+          />
         </motion.div>
       )}
     </div>
