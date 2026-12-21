@@ -2,6 +2,7 @@
 import React from 'react';
 import { FiRotateCcw } from 'react-icons/fi';
 import { Button, Stepper } from '@/core/components/ui';
+import { Spinner } from '@/core/components/ui/Spinner';
 import { useMobile } from '@/core/hooks/useMobile';
 import type { FilterState, FilterKey } from './core/types';
 import { FILTER_RANGES } from './core/constants';
@@ -27,7 +28,6 @@ export const Controls: React.FC<ControlsProps> = ({
 
   return (
     <div className="flex flex-col w-full h-full bg-transparent overflow-hidden">
-      
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
           <Stepper label="Brightness" value={filterConfiguration.brightness} min={FILTER_RANGES.brightness.min} max={FILTER_RANGES.brightness.max} step={1} onChange={(value) => onUpdateFilter('brightness', value)} />
@@ -64,8 +64,8 @@ export const Controls: React.FC<ControlsProps> = ({
                 key={preset.key}
                 onClick={() => onUpdateFilter(preset.key as FilterKey, !isActive)}
                 className={`flex items-center justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 ring-0 ${
-                  isActive 
-                    ? 'bg-[#E8F0FE] text-[#1967D2] border-transparent dark:bg-blue-900/30 dark:text-blue-400' 
+                  isActive
+                    ? 'bg-[#E8F0FE] text-[#1967D2] border-transparent dark:bg-blue-900/30 dark:text-blue-400'
                     : 'bg-white dark:bg-transparent text-[#3C4043] border-[#DADCE0] hover:bg-[#F1F3F4] dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-800'
                 }`}
               >
@@ -81,8 +81,8 @@ export const Controls: React.FC<ControlsProps> = ({
           onClick={onResetFilters}
           disabled={!hasConfigurationChanges}
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md transition-colors outline-none focus:outline-none shrink-0 ${
-            hasConfigurationChanges 
-              ? 'text-[#5F6368] dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20' 
+            hasConfigurationChanges
+              ? 'text-[#5F6368] dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'
               : 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
           }`}
         >
@@ -90,16 +90,16 @@ export const Controls: React.FC<ControlsProps> = ({
           Reset
         </button>
 
-        <Button 
-          onClick={onApplyFilters} 
-          disabled={isExporting} 
-          variant="primary" 
-          className="flex-1 sm:flex-none px-6 sm:px-8 py-2.5 text-sm rounded-full shadow-sm"
+        <Button
+          onClick={onApplyFilters}
+          disabled={isExporting}
+          variant="primary"
+          className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-6 sm:px-8 py-2.5 text-sm rounded-full shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isExporting ? 'Processing...' : 'Apply Filters'}
+          {isExporting && <Spinner className="w-4 h-4" />}
+          <span>{isExporting ? 'Processing...' : 'Apply Filters'}</span>
         </Button>
       </div>
-      
     </div>
   );
 };

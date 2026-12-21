@@ -6,26 +6,33 @@ interface SpinnerProperties {
   className?: string;
 }
 
-export const Spinner: React.FC<SpinnerProperties> = ({ 
-  className = 'w-5 h-5' 
+export const Spinner: React.FC<SpinnerProperties> = ({
+  className = 'w-5 h-5',
 }): React.JSX.Element => {
   return (
     <motion.svg
       viewBox="0 0 50 50"
       fill="none"
       stroke="currentColor"
-      strokeWidth="4"
       strokeLinecap="round"
-      className={className}
+      className={`shrink-0 ${className}`}
       animate={{ rotate: 360 }}
       transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
     >
-      <circle cx="25" cy="25" r="20" opacity="0.2" strokeWidth="4" />
+      <circle
+        cx="25"
+        cy="25"
+        r="20"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+        opacity="0.2"
+      />
       <motion.circle
         cx="25"
         cy="25"
         r="20"
-        strokeWidth="4"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
         animate={{
           strokeDasharray: ['1, 150', '90, 150', '90, 150'],
           strokeDashoffset: [0, -35, -124],

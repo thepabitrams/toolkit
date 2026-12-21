@@ -1,5 +1,6 @@
 // src/tools/media/flip-rotate/Editor.tsx
 import React, { useEffect, useState } from 'react';
+import { Spinner } from '@/core/components/ui/Spinner';
 import { useFileStore } from '@/shared/store/file-store';
 import { Controls } from './Controls';
 import { useFlipRotate } from './useFlipRotate';
@@ -15,6 +16,7 @@ export const Editor: React.FC<EditorProps> = ({
   onProcessImage,
 }): React.JSX.Element => {
   const [previewImageObjectUrl, setPreviewImageObjectUrl] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const { getRawFile } = useFileStore();
 
@@ -40,16 +42,22 @@ export const Editor: React.FC<EditorProps> = ({
     const loadPreviewImage = async (): Promise<void> => {
       if (!fileReference) {
         setPreviewImageObjectUrl(null);
+        setIsLoadingPreview(false);
         return;
       }
+      setIsLoadingPreview(true);
       try {
         const sourceFileObject = await getRawFile(fileReference.storageKey);
         if (sourceFileObject && isComponentMounted) {
           objectUrlInstance = URL.createObjectURL(sourceFileObject);
           setPreviewImageObjectUrl(objectUrlInstance);
+          setIsLoadingPreview(false);
+        } else if (isComponentMounted) {
+          setIsLoadingPreview(false);
         }
       } catch (error) {
         console.warn('Failed to load image for preview:', error);
+        if (isComponentMounted) setIsLoadingPreview(false);
       }
     };
 
@@ -76,7 +84,24 @@ export const Editor: React.FC<EditorProps> = ({
     }
   };
 
-  if (!fileReference || !previewImageObjectUrl) {
+  if (!fileReference) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-100 md:h-125 bg-slate-200/60 dark:bg-black/50">
+        <p className="text-slate-400 text-sm">Upload an image to transform</p>
+      </div>
+    );
+  }
+
+  if (!previewImageObjectUrl && isLoadingPreview) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-100 md:h-125 bg-slate-200/60 dark:bg-black/50 gap-3">
+        <Spinner className="w-8 h-8 text-blue-500" />
+        <p className="text-slate-400 text-sm">Loading preview...</p>
+      </div>
+    );
+  }
+
+  if (!previewImageObjectUrl) {
     return (
       <div className="flex flex-col items-center justify-center w-full h-100 md:h-125 bg-slate-200/60 dark:bg-black/50">
         <p className="text-slate-400 text-sm">Upload an image to transform</p>
@@ -118,9 +143,10 @@ export const Editor: React.FC<EditorProps> = ({
         <button
           onClick={handleApplyTransformations}
           disabled={isExporting}
-          className="w-full py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex w-full items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isExporting ? 'Processing...' : 'Apply Transform'}
+          {isExporting && <Spinner className="w-4 h-4" />}
+          <span>{isExporting ? 'Processing...' : 'Apply Transform'}</span>
         </button>
       </div>
     </div>

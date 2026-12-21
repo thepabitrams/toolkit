@@ -1,3 +1,4 @@
+// src/tools/media/precision-crop/Cropper.tsx
 import React, { useState, useCallback, useEffect } from "react";
 import ReactEasyCrop from "react-easy-crop";
 import type { Area } from "react-easy-crop";
@@ -7,6 +8,7 @@ import { useFileStore } from '@/shared/store/file-store';
 import type { FileReference } from '@/shared/store/file-store';
 import { loadImage, exportCanvas, prepareCanvas } from '@/shared/lib/browser';
 import { writeDpi } from '@/shared/entities/image';
+import { Spinner } from '@/core/components/ui/Spinner';
 
 interface CropperProps {
   fileReference: FileReference | null;
@@ -27,6 +29,7 @@ export const Cropper: React.FC<CropperProps> = ({
 }): React.JSX.Element => {
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [imageObjectUrl, setImageObjectUrl] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const { getRawFile } = useFileStore();
 
   const {
@@ -77,8 +80,9 @@ export const Cropper: React.FC<CropperProps> = ({
   }, []);
 
   const handleCropExecution = useCallback(async (): Promise<void> => {
-    if (!fileReference || !croppedAreaPixels || !imageObjectUrl) return;
+    if (!fileReference || !croppedAreaPixels || !imageObjectUrl || isProcessing) return;
 
+    setIsProcessing(true);
     try {
       const originalFileObject = await getRawFile(fileReference.storageKey);
       if (!originalFileObject) throw new Error("Failed to read file");
@@ -86,7 +90,8 @@ export const Cropper: React.FC<CropperProps> = ({
       const sourceImage = await loadImage(originalFileObject);
 
       const originalMimeType = originalFileObject.type || 'image/png';
-      const supportsAlphaChannel = originalMimeType !== 'image/jpeg' && originalMimeType !== 'image/bmp';
+      const supportsAlphaChannel =
+        originalMimeType !== 'image/jpeg' && originalMimeType !== 'image/bmp';
 
       const canvasElement = document.createElement('canvas');
       canvasElement.width = targetWidthPixels;
@@ -105,7 +110,10 @@ export const Cropper: React.FC<CropperProps> = ({
       );
 
       let croppedBlob: Blob;
-      const exportQuality = (originalMimeType === 'image/jpeg' || originalMimeType === 'image/webp') ? 0.92 : undefined;
+      const exportQuality =
+        originalMimeType === 'image/jpeg' || originalMimeType === 'image/webp'
+          ? 0.92
+          : undefined;
 
       try {
         croppedBlob = await exportCanvas(canvasElement, originalMimeType, exportQuality);
@@ -113,9 +121,11 @@ export const Cropper: React.FC<CropperProps> = ({
         croppedBlob = await exportCanvas(canvasElement, 'image/png');
       }
 
-      let actualMimeType = croppedBlob.type || originalMimeType;
+      const actualMimeType = croppedBlob.type || originalMimeType;
 
-      const finalFileObject = new File([croppedBlob], fileReference.name, { type: actualMimeType });
+      const finalFileObject = new File([croppedBlob], fileReference.name, {
+        type: actualMimeType,
+      });
       const dpiProcessedBlob = await writeDpi(finalFileObject, inputDpi);
 
       const fileExtension = actualMimeType.split('/')[1] || 'jpg';
@@ -123,12 +133,22 @@ export const Cropper: React.FC<CropperProps> = ({
       const newFileName = `${baseName}_cropped_${targetWidthPixels}x${targetHeightPixels}.${fileExtension}`;
 
       await handleCropConfirm(dpiProcessedBlob, newFileName);
-
     } catch (error) {
       console.error('Crop error:', error);
-      throw new Error('Failed to crop image. Please try again.');
+    } finally {
+      setIsProcessing(false);
     }
-  }, [fileReference, croppedAreaPixels, targetWidthPixels, targetHeightPixels, inputDpi, handleCropConfirm, imageObjectUrl, getRawFile]);
+  }, [
+    fileReference,
+    croppedAreaPixels,
+    targetWidthPixels,
+    targetHeightPixels,
+    inputDpi,
+    handleCropConfirm,
+    imageObjectUrl,
+    getRawFile,
+    isProcessing,
+  ]);
 
   if (!fileReference) {
     return (
@@ -140,8 +160,9 @@ export const Cropper: React.FC<CropperProps> = ({
 
   if (!imageObjectUrl) {
     return (
-      <div className="flex flex-col items-center justify-center w-full h-100 md:h-125 bg-slate-200/60 dark:bg-black/50">
-         <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex flex-col items-center justify-center w-full h-100 md:h-125 bg-slate-200/60 dark:bg-black/50 gap-3">
+        <Spinner className="w-8 h-8 text-blue-500" />
+        <p className="text-slate-400 text-sm">Loading preview...</p>
       </div>
     );
   }
@@ -166,7 +187,12 @@ export const Cropper: React.FC<CropperProps> = ({
           onZoomChange={setZoomLevel}
           onCropComplete={onCropAreaComplete}
           style={{
-            containerStyle: { width: "100%", height: "100%", position: "relative", backgroundColor: "transparent" },
+            containerStyle: {
+              width: "100%",
+              height: "100%",
+              position: "relative",
+              backgroundColor: "transparent",
+            },
             cropAreaStyle: {
               border: "2px solid rgba(59, 130, 246, 0.8)",
               borderRadius: "8px",
@@ -188,6 +214,7 @@ export const Cropper: React.FC<CropperProps> = ({
         handleZoomOut={handleZoomOut}
         handleReset={handleReset}
         handleApplyCrop={handleCropExecution}
+        isProcessing={isProcessing}
       />
     </div>
   );

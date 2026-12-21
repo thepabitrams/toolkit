@@ -1,6 +1,8 @@
+// src/tools/media/precision-crop/Controls.tsx
 import React from "react";
 import { FiZoomIn, FiZoomOut, FiRefreshCw } from "react-icons/fi";
 import { Button, IconButton } from "@/core/components/ui";
+import { Spinner } from "@/core/components/ui/Spinner";
 
 interface CropControlsProps {
   currentZoom: number;
@@ -10,6 +12,7 @@ interface CropControlsProps {
   handleZoomOut: () => void;
   handleReset: () => void;
   handleApplyCrop: () => void;
+  isProcessing?: boolean;
 }
 
 export const CropControls: React.FC<CropControlsProps> = ({
@@ -20,28 +23,37 @@ export const CropControls: React.FC<CropControlsProps> = ({
   handleZoomOut,
   handleReset,
   handleApplyCrop,
+  isProcessing = false,
 }): React.JSX.Element => {
   return (
     <div className="flex flex-col w-full gap-4 p-4 bg-transparent border-t border-slate-200 dark:border-gray-800">
       <div className="flex items-center justify-center gap-1.5 flex-wrap">
         <IconButton
           onClick={handleZoomOut}
-          disabled={isAtMinZoom}
+          disabled={isAtMinZoom || isProcessing}
           variant="standard"
           size="sm"
           ariaLabel="Zoom out"
-          className={isAtMinZoom ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed' : 'hover:text-blue-600 dark:hover:text-blue-400'}
+          className={
+            isAtMinZoom
+              ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+              : 'hover:text-blue-600 dark:hover:text-blue-400'
+          }
         >
           <FiZoomOut className="w-5 h-5" />
         </IconButton>
 
         <IconButton
           onClick={handleZoomIn}
-          disabled={isAtMaxZoom}
+          disabled={isAtMaxZoom || isProcessing}
           variant="standard"
           size="sm"
           ariaLabel="Zoom in"
-          className={isAtMaxZoom ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed' : 'hover:text-blue-600 dark:hover:text-blue-400'}
+          className={
+            isAtMaxZoom
+              ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+              : 'hover:text-blue-600 dark:hover:text-blue-400'
+          }
         >
           <FiZoomIn className="w-5 h-5" />
         </IconButton>
@@ -50,6 +62,7 @@ export const CropControls: React.FC<CropControlsProps> = ({
 
         <IconButton
           onClick={handleReset}
+          disabled={isProcessing}
           variant="standard"
           size="sm"
           ariaLabel="Reset crop"
@@ -67,10 +80,12 @@ export const CropControls: React.FC<CropControlsProps> = ({
 
       <Button
         onClick={handleApplyCrop}
+        disabled={isProcessing}
         variant="primary"
-        className="w-full"
+        className="flex w-full items-center justify-center gap-2 rounded-full px-8 py-2.5 text-sm font-medium shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Apply Crop
+        {isProcessing && <Spinner className="w-4 h-4" />}
+        <span>{isProcessing ? 'Processing...' : 'Apply Crop'}</span>
       </Button>
     </div>
   );

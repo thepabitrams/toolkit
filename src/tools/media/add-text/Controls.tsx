@@ -3,6 +3,7 @@ import React from 'react';
 import { FiRotateCcw } from 'react-icons/fi';
 import { MdDeleteOutline } from 'react-icons/md';
 import { Button, Stepper } from '@/core/components/ui';
+import { Spinner } from '@/core/components/ui/Spinner';
 import { Textarea } from '@/core/components/ui/Textarea';
 import { ColorPicker } from '@/core/components/ui/ColorPicker';
 import type { TextConfiguration } from './useAddText';
@@ -56,7 +57,6 @@ export const Controls: React.FC<ControlsProps> = ({
 }): React.JSX.Element => {
   return (
     <div className="flex flex-col w-full gap-5 p-5 bg-transparent">
-      
       <div className="flex flex-col sm:flex-row items-start gap-3">
         <div className="flex-1 w-full">
           <Textarea
@@ -140,10 +140,14 @@ export const Controls: React.FC<ControlsProps> = ({
               size="md"
             />
           </div>
-          
+
           <div className="w-24 flex items-center gap-2 h-11">
             <ColorPicker
-              value={textConfiguration.backgroundColor === 'transparent' ? '#ffffff' : textConfiguration.backgroundColor}
+              value={
+                textConfiguration.backgroundColor === 'transparent'
+                  ? '#ffffff'
+                  : textConfiguration.backgroundColor
+              }
               onChange={onBackgroundColorChange}
               size="md"
             />
@@ -160,7 +164,9 @@ export const Controls: React.FC<ControlsProps> = ({
           <div className="flex-1 min-w-0">
             <select
               value={textConfiguration.fontFamily}
-              onChange={(changeEvent: React.ChangeEvent<HTMLSelectElement>) => onFontFamilyChange(changeEvent.target.value)}
+              onChange={(changeEvent: React.ChangeEvent<HTMLSelectElement>) =>
+                onFontFamilyChange(changeEvent.target.value)
+              }
               className="w-full h-11 px-3 text-sm bg-[#F1F3F4] dark:bg-gray-800/80 border border-transparent hover:border-[#DADCE0] dark:hover:border-gray-700 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] text-[#202124] dark:text-white cursor-pointer transition-colors truncate"
             >
               {AVAILABLE_FONTS.map((fontFamilyOption) => (
@@ -187,8 +193,8 @@ export const Controls: React.FC<ControlsProps> = ({
                 key={positionOption}
                 onClick={() => onPositionChange(positionOption as 'top' | 'bottom')}
                 className={`flex-1 text-sm font-medium rounded-md capitalize transition-colors outline-none focus:outline-none ${
-                  isActive 
-                    ? 'bg-white dark:bg-gray-700 text-[#1A73E8] dark:text-blue-400 shadow-sm' 
+                  isActive
+                    ? 'bg-white dark:bg-gray-700 text-[#1A73E8] dark:text-blue-400 shadow-sm'
                     : 'text-[#5F6368] dark:text-gray-400 hover:text-[#202124] dark:hover:text-white'
                 }`}
               >
@@ -204,8 +210,8 @@ export const Controls: React.FC<ControlsProps> = ({
           onClick={onReset}
           disabled={!hasChanges}
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-md transition-colors outline-none focus:outline-none ${
-            hasChanges 
-              ? 'text-[#5F6368] dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20' 
+            hasChanges
+              ? 'text-[#5F6368] dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'
               : 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
           }`}
         >
@@ -217,12 +223,12 @@ export const Controls: React.FC<ControlsProps> = ({
           variant="primary"
           onClick={onApply}
           disabled={isExporting || !textConfiguration.content.trim()}
-          className="px-8 py-2 text-sm font-medium rounded-full shadow-sm"
+          className="flex items-center justify-center gap-2 px-8 py-2 text-sm font-medium rounded-full shadow-sm"
         >
-          {isExporting ? 'Processing...' : 'Apply Text'}
+          {isExporting && <Spinner className="w-4 h-4" />}
+          <span>{isExporting ? 'Processing...' : 'Apply Text'}</span>
         </Button>
       </div>
-      
     </div>
   );
 };

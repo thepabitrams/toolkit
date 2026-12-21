@@ -1,6 +1,7 @@
 // src/tools/media/adjust-size/Controls.tsx
 import React from 'react';
 import { Button } from '@/core/components/ui/Button';
+import { Spinner } from '@/core/components/ui/Spinner';
 import { Input } from '@/core/components/ui/Input';
 
 interface ControlsProps {
@@ -73,9 +74,10 @@ export const Controls: React.FC<ControlsProps> = ({
         onClick={onProcess}
         disabled={!hasActiveFile || isProcessing || isSizeRangeInvalid}
         variant="primary"
-        className="w-full"
+        className="flex w-full items-center justify-center gap-2"
       >
-        {isProcessing ? 'Processing...' : 'Adjust File Size'}
+        {isProcessing && <Spinner className="w-4 h-4" />}
+        <span>{isProcessing ? 'Processing...' : 'Adjust File Size'}</span>
       </Button>
     </div>
   );

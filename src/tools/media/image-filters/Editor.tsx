@@ -1,7 +1,7 @@
 // src/tools/media/image-filters/Editor.tsx
 import React, { useEffect, useState, useRef } from 'react';
+import { Spinner } from '@/core/components/ui/Spinner';
 import { useFileStore } from '@/shared/store/file-store';
-import { useMobile } from '@/core/hooks/useMobile';
 import { Controls } from './Controls';
 import { useImageFilters } from './useImageFilters';
 import { processCanvas } from './core/canvasProcessor';
@@ -17,12 +17,11 @@ export const Editor: React.FC<EditorProps> = ({
   onProcessImage,
 }): React.JSX.Element => {
   const [sourceImage, setSourceImage] = useState<HTMLImageElement | null>(null);
+  const [isLoadingImage, setIsLoadingImage] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isPreviewProcessing, setIsPreviewProcessing] = useState(false);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const { getRawFile } = useFileStore();
-  
-  const isMobileViewport = useMobile(768);
 
   const {
     filterConfiguration,
@@ -39,21 +38,29 @@ export const Editor: React.FC<EditorProps> = ({
     const loadPreviewImage = async (): Promise<void> => {
       if (!fileReference) {
         setSourceImage(null);
+        setIsLoadingImage(false);
         return;
       }
+      setIsLoadingImage(true);
       try {
         const sourceFileObject = await getRawFile(fileReference.storageKey);
         if (sourceFileObject && isComponentMounted) {
           const previewImage = new Image();
           const objectUrl = URL.createObjectURL(sourceFileObject);
           previewImage.onload = () => {
-            if (isComponentMounted) setSourceImage(previewImage);
+            if (isComponentMounted) {
+              setSourceImage(previewImage);
+              setIsLoadingImage(false);
+            }
           };
           previewImage.src = objectUrl;
           objectUrlInstance = objectUrl;
+        } else if (isComponentMounted) {
+          setIsLoadingImage(false);
         }
       } catch (error) {
         console.warn('Failed to load image for preview:', error);
+        if (isComponentMounted) setIsLoadingImage(false);
       }
     };
 
@@ -77,7 +84,7 @@ export const Editor: React.FC<EditorProps> = ({
       previewCanvas.width = sourceImage.width;
       previewCanvas.height = sourceImage.height;
       const rawContext = previewCanvas.getContext('2d');
-      
+
       if (rawContext) {
         processCanvas(rawContext, sourceImage, filterConfiguration);
       }
@@ -102,7 +109,24 @@ export const Editor: React.FC<EditorProps> = ({
     }
   };
 
-  if (!fileReference || !sourceImage) {
+  if (!fileReference) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-64 bg-slate-200/60 dark:bg-black/50">
+        <p className="text-slate-400 text-sm">Upload an image to apply filters</p>
+      </div>
+    );
+  }
+
+  if (!sourceImage && isLoadingImage) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-64 bg-slate-200/60 dark:bg-black/50 gap-3">
+        <Spinner className="w-8 h-8 text-blue-500" />
+        <p className="text-slate-400 text-sm">Loading preview...</p>
+      </div>
+    );
+  }
+
+  if (!sourceImage) {
     return (
       <div className="flex flex-col items-center justify-center w-full h-64 bg-slate-200/60 dark:bg-black/50">
         <p className="text-slate-400 text-sm">Upload an image to apply filters</p>
@@ -112,13 +136,12 @@ export const Editor: React.FC<EditorProps> = ({
 
   return (
     <div className="w-full flex flex-col h-[70vh] max-h-187.5 min-h-137.5 bg-transparent overflow-hidden rounded-xl">
-      
       <div className="relative w-full h-55 sm:h-80 shrink-0 bg-slate-200/60 dark:bg-black/50 flex items-center justify-center overflow-hidden border-b border-gray-200 dark:border-gray-800">
         <canvas ref={previewCanvasRef} className="max-w-full max-h-full object-contain" />
-        
+
         {isPreviewProcessing && (
           <div className="absolute top-4 right-4 bg-black/50 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-2 backdrop-blur-sm">
-            <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <Spinner className="w-3.5 h-3.5" />
             Rendering
           </div>
         )}
@@ -134,7 +157,6 @@ export const Editor: React.FC<EditorProps> = ({
           isExporting={isExporting}
         />
       </div>
-      
     </div>
   );
 };
