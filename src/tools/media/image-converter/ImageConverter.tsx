@@ -379,6 +379,7 @@ export function ImageConverter({ toolId }: ImageConverterProps): React.JSX.Eleme
           <StagedGallery
             stagedFileReferences={stagedFileReferences}
             currentToolSlug={toolId}
+            outputType="image"
             handleBatchMoveToTool={handleBatchMoveToTool}
           />
         </motion.div>

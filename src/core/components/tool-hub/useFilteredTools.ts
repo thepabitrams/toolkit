@@ -1,17 +1,17 @@
 // src/core/components/tool-hub/useFilteredTools.ts
 import { useMemo, useDeferredValue } from 'react';
 import { useToolStore } from './toolStore';
-import type { ToolConfig } from '@/config/tools';
+import type { ToolConfig, ToolDataType } from '@/config/tools';
 
 export interface ToolCatalogItem extends ToolConfig {
   id: string;
   name: string;
-  input?: string;
 }
 
 interface FilterOptions {
   category?: string | null;
-  input?: string | null;
+  requiredAccepts?: ToolDataType | null;
+  excludeSlugs?: string[];
 }
 
 const HOT_RANKING_GRAVITY = 1.5;
@@ -37,8 +37,16 @@ export function useFilteredTools(
       filteredCatalog = filteredCatalog.filter((catalogTool) => catalogTool.category === activeFilters.category);
     }
 
-    if (activeFilters.input) {
-      filteredCatalog = filteredCatalog.filter((catalogTool) => catalogTool.input === activeFilters.input);
+    if (activeFilters.requiredAccepts) {
+      filteredCatalog = filteredCatalog.filter(
+        (catalogTool) => catalogTool.accepts === activeFilters.requiredAccepts
+      );
+    }
+
+    if (activeFilters.excludeSlugs && activeFilters.excludeSlugs.length > 0) {
+      filteredCatalog = filteredCatalog.filter(
+        (catalogTool) => !activeFilters.excludeSlugs!.includes(catalogTool.slug)
+      );
     }
 
     if (deferredSearchQuery.trim()) {
@@ -50,8 +58,8 @@ export function useFilteredTools(
       );
     }
 
-    const currentPathSlug = typeof window !== 'undefined' 
-      ? window.location.pathname.split('/').filter(Boolean)[0] || null 
+    const currentPathSlug = typeof window !== 'undefined'
+      ? window.location.pathname.split('/').filter(Boolean)[0] || null
       : null;
 
     const activeSlug = currentPathSlug || currentToolSlug;

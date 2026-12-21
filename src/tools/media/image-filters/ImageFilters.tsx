@@ -307,6 +307,7 @@ export function ImageFilters({ toolId }: ImageFiltersProps): React.JSX.Element {
           <StagedGallery
             stagedFileReferences={stagedFileReferences}
             currentToolSlug={toolId}
+            outputType="image"
             handleBatchMoveToTool={handleBatchMoveToTool}
           />
         </motion.div>

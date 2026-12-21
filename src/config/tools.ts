@@ -1,6 +1,7 @@
 // src/config/tools.ts
 
 export type ToolCategory = 'media' | 'productivity' | 'finance' | 'personalisation';
+export type ToolDataType = 'image' | 'text' | 'pdf';
 
 export interface ToolConfig {
   slug: string;
@@ -9,6 +10,7 @@ export interface ToolConfig {
   seoTitle: string;
   seoDescription: string;
   category: ToolCategory;
+  accepts: ToolDataType | null;
   component: () => Promise<{ default: React.ComponentType<any> }>;
 }
 
@@ -20,6 +22,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Crop Images Online - Pixel Perfect & Private',
     seoDescription: 'Crop JPG, PNG, and WebP images with exact pixel precision directly in your browser. Adjust dimensions, crop freely, and download instantly. 100% private.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/precision-crop'),
   },
 
@@ -30,6 +33,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Compress Image to Exact KB Size - 100% Private',
     seoDescription: 'Compress or pad JPG, PNG, WebP, and AVIF images to an exact KB target. Runs entirely in your browser with no server uploads. Fast, secure, and private.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/adjust-size'),
   },
 
@@ -40,6 +44,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Add Text to Image Online - Custom Fonts & Colors',
     seoDescription: 'Easily add text, custom fonts, and colors to your images. Overlay text locally in your browser with no uploads. Adjust opacity, size, and background.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/add-text'),
   },
 
@@ -50,6 +55,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Rotate & Flip Images Online - Zero Quality Loss',
     seoDescription: 'Rotate images 90 degrees or flip them horizontally and vertically. Process JPG, PNG, and WebP locally in your browser with zero quality loss. 100% private.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/flip-rotate'),
   },
 
@@ -60,6 +66,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Apply Image Filters Online - Brightness & Effects',
     seoDescription: 'Apply professional filters to your images. Adjust brightness, contrast, saturation, blur, and vintage effects locally. No uploads, completely private.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/image-filters'),
   },
 
@@ -70,6 +77,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Remove Image Background with AI - 100% Private',
     seoDescription: 'Remove backgrounds from images automatically using local AI models. No uploads, no servers, completely private. Works instantly right on your device.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/background-remove'),
   },
 
@@ -80,6 +88,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Solid Color Wallpaper Generator - Any Size & Format',
     seoDescription: 'Create custom solid color wallpapers for mobile and desktop. Choose any color, size, and format (PNG, JPG, WEBP). Runs locally in your browser.',
     category: 'personalisation',
+    accepts: null,
     component: () => import('@/tools/personalisation/wallpaper'),
   },
 
@@ -90,6 +99,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Infinite Typing Practice - Custom Character Drill',
     seoDescription: 'Practice typing infinitely with custom character pools. Generate endless text drills and track your CPM, accuracy, and errors locally in your browser.',
     category: 'productivity',
+    accepts: null,
     component: () => import('@/tools/productivity/infinite-type'),
   },
 
@@ -100,6 +110,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Split Bills & Group Expenses Fairly - Free & Private',
     seoDescription: 'Split bills and group expenses fairly with friends. Track who owes what, minimize transactions, and settle up instantly. No signup, 100% private.',
     category: 'finance',
+    accepts: null,
     component: () => import('@/tools/finance/bill-splitter'),
   },
 
@@ -110,6 +121,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Bulletin Board — Daily Task Tracker',
     seoDescription: 'Organize daily tasks with priorities, recurring check-ins, and notes. Track permanent or temporary tasks locally in your browser. 100% private.',
     category: 'productivity',
+    accepts: null,
     component: () => import('@/tools/productivity/bulletin-board'),
   },
 
@@ -120,6 +132,7 @@ export const tools: ToolConfig[] = [
     seoTitle: 'Convert Images Online - JPG, PNG, WebP, AVIF, JXL',
     seoDescription: 'Convert JPG, PNG, WebP, AVIF, JXL, and HEIC images directly in your browser. HEIC support, batch-ready, 100% private. No uploads, no servers.',
     category: 'media',
+    accepts: 'image',
     component: () => import('@/tools/media/image-converter'),
   },
 ];

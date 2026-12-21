@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Search } from '@/core/components/ui/Search';
 import { Container } from '@/core/components/ui/Container';
-import { tools } from '@/config/tools';
+import { tools, type ToolDataType } from '@/config/tools';
 import { useFilteredTools } from './useFilteredTools';
 import { useToolStore } from './toolStore';
 import { ToolGrid } from './ToolGrid';
@@ -11,31 +11,31 @@ import { ToolList } from './ToolList';
 interface ToolHubProps {
   displayVariant: 'grid' | 'list';
   categoryFilter?: string | null;
-  inputFilter?: string | null;
-  actionFilter?: { category: string; inputType: string } | undefined;
+  requiredAccepts?: ToolDataType | null;
+  excludeSlugs?: string[];
   handleToolSelect?: (toolSlug: string) => void;
 }
 
 export function ToolHub({
   displayVariant,
   categoryFilter = null,
-  inputFilter = null,
-  actionFilter,
+  requiredAccepts = null,
+  excludeSlugs,
   handleToolSelect,
 }: ToolHubProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const { currentToolSlug } = useToolStore();
-  const activeCategory = actionFilter?.category || categoryFilter;
 
-  const mappedTools = tools.map((toolItem) => ({ 
-    ...toolItem, 
+  const mappedTools = tools.map((toolItem) => ({
+    ...toolItem,
     id: toolItem.slug,
-    name: toolItem.displayName 
+    name: toolItem.displayName,
   }));
 
-  const filteredTools = useFilteredTools(mappedTools, searchQuery, { 
-    category: activeCategory, 
-    input: inputFilter 
+  const filteredTools = useFilteredTools(mappedTools, searchQuery, {
+    category: categoryFilter,
+    requiredAccepts,
+    excludeSlugs,
   });
 
   const handleSelect = (toolSlug: string) => {
@@ -51,10 +51,10 @@ export function ToolHub({
     if (matchedTool) matchedTool.component();
   };
 
-  const currentPathSlug = typeof window !== 'undefined' 
-    ? window.location.pathname.split('/').filter(Boolean)[0] || null 
+  const currentPathSlug = typeof window !== 'undefined'
+    ? window.location.pathname.split('/').filter(Boolean)[0] || null
     : null;
-    
+
   const activeSlug = currentPathSlug || currentToolSlug;
 
   const catalogProps = {

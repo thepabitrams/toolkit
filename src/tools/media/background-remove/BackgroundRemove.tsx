@@ -279,6 +279,7 @@ export function BackgroundRemove({ toolId }: BackgroundRemoveProps): React.JSX.E
           <StagedGallery
             stagedFileReferences={stagedFileReferences}
             currentToolSlug={toolId}
+            outputType="image"
             handleBatchMoveToTool={handleBatchMoveToTool}
           />
         </motion.div>

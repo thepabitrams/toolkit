@@ -8,19 +8,22 @@ import { Button } from '@/core/components/ui/Button';
 import { Card } from '@/core/components/ui';
 import { ToolHub } from '@/core/components/tool-hub';
 import { Overlay } from '@/core/components/ui/Overlay';
-import { useAction } from '@/shared/components/action-button/useAction';
+import { useStagedAction } from './useStagedAction';
+import type { ToolDataType } from '@/config/tools';
 
 const STAGED_BUCKET = 'staged';
 
 interface StagedGalleryProperties {
   stagedFileReferences: FileReference[];
   currentToolSlug: string;
+  outputType: ToolDataType | null;
   handleBatchMoveToTool: (targetToolSlug: string) => Promise<void>;
 }
 
 export const StagedGallery: React.FC<StagedGalleryProperties> = ({
   stagedFileReferences,
   currentToolSlug,
+  outputType,
   handleBatchMoveToTool,
 }) => {
   const reorderBucketAction = useFileStore((state) => state.reorderBucket);
@@ -29,8 +32,9 @@ export const StagedGallery: React.FC<StagedGalleryProperties> = ({
     isActionMenuOpen,
     handleOpenActionMenu,
     handleCloseActionMenu,
-    compatibilityFilter,
-  } = useAction({ toolId: currentToolSlug });
+    requiredAccepts,
+    excludeSlugs,
+  } = useStagedAction({ toolId: currentToolSlug, outputType });
 
   const [displayedFileReferences, setDisplayedFileReferences] =
     useState<FileReference[]>(stagedFileReferences);
@@ -150,7 +154,8 @@ export const StagedGallery: React.FC<StagedGalleryProperties> = ({
       <Overlay isOpen={isActionMenuOpen} onClose={handleCloseActionMenu}>
         <ToolHub
           displayVariant="grid"
-          actionFilter={compatibilityFilter}
+          requiredAccepts={requiredAccepts}
+          excludeSlugs={excludeSlugs}
           handleToolSelect={handleToolSelection}
         />
       </Overlay>

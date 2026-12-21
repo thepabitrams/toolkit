@@ -353,6 +353,7 @@ export function PrecisionCrop({ toolId }: PrecisionCropProps): React.JSX.Element
           <StagedGallery
             stagedFileReferences={stagedFileReferences}
             currentToolSlug={toolId}
+            outputType="image"
             handleBatchMoveToTool={handleBatchMoveToTool}
           />
         </motion.div>
