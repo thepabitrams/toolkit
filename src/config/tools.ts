@@ -135,6 +135,17 @@ export const tools: ToolConfig[] = [
     accepts: 'image',
     component: () => import('@/tools/media/image-converter'),
   },
+
+  {
+    slug: 'video-player',
+    displayName: 'Video Player',
+    displayDescription: 'Play MKV, HEVC, AV1, HLS, DASH and any video URL in your browser.',
+    seoTitle: 'Online Video Player - Play Any Format Privately',
+    seoDescription: 'Play MKV, HEVC, AV1, HLS and DASH videos without uploading. 100% private.',
+    category: 'media',
+    accepts: null,
+    component: () => import('@/tools/media/video-player'),
+  },
 ];
 
 export const toolsBySlug: Record<string, ToolConfig> = Object.fromEntries(

@@ -32,6 +32,7 @@
     "image-in-browser": "^3.7.0",
     "imagescript": "^3.20.3",
     "motion": "^14.13.0",
+    "movi-player": "^0.4.1",
     "pscat": "^0.6.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

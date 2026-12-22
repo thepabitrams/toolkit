@@ -1,0 +1,6 @@
+/* src/tools/media/video-player/movi-theme.css */
+movi-player {
+  --movi-primary-color: #1A73E8;
+  --movi-progress-color: #1A73E8;
+  --movi-buffer-color: rgba(26, 115, 232, 0.25);
+}
