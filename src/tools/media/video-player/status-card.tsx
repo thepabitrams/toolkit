@@ -7,6 +7,12 @@ interface StatusCardProps {
 }
 
 export function StatusCard({ fileName, onRemove }: StatusCardProps): React.JSX.Element {
+  const handleRemove = (): void => {
+    if (window.confirm(`Remove "${fileName}"?`)) {
+      onRemove();
+    }
+  };
+
   if (!fileName) {
     return (
       <Card className="px-5 py-3">
@@ -33,7 +39,7 @@ export function StatusCard({ fileName, onRemove }: StatusCardProps): React.JSX.E
         <IconButton
           variant="standard"
           size="md"
-          onClick={onRemove}
+          onClick={handleRemove}
           ariaLabel={`Remove ${fileName}`}
           title="Remove video"
           className="

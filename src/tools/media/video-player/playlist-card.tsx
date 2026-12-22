@@ -19,6 +19,12 @@ export function PlaylistCard({
   onRemove,
   onToggleAutoplayNext,
 }: PlaylistCardProps): React.JSX.Element {
+  const handleRemove = (item: PlaylistItem): void => {
+    if (window.confirm(`Remove "${item.title}" from the playlist?`)) {
+      onRemove(item.id);
+    }
+  };
+
   if (items.length === 0) {
     return (
       <Card className="p-5">
@@ -110,7 +116,7 @@ export function PlaylistCard({
               <IconButton
                 variant="standard"
                 size="md"
-                onClick={() => onRemove(item.id)}
+                onClick={() => handleRemove(item)}
                 ariaLabel={`Remove ${item.title}`}
                 title="Remove video"
                 className="
