@@ -1,55 +1,105 @@
 ---
 // src/tools/media/video-player/about.astro
 import { AccordionCard } from '@/core/components/ui';
+
+const steps = [
+  {
+    title: 'Add your videos',
+    text: 'Choose files, choose a whole folder, or paste a direct video link.',
+  },
+  {
+    title: 'Watch',
+    text: 'Use the player controls to change speed, picture fit, subtitles and more.',
+  },
+  {
+    title: 'Use the playlist',
+    text: 'Click a video to play it. Turn Autoplay on to continue to the next one. Use the × button to remove a video.',
+  },
+  {
+    title: 'Come back later',
+    text: 'After a refresh, your playlist returns and your video waits, paused, where you left it.',
+  },
+];
+
+const questions = [
+  {
+    question: 'Can I play MKV files online?',
+    answer: 'Yes. Open the MKV file from your device and it plays in the browser, with no conversion step.',
+  },
+  {
+    question: 'Are my videos uploaded?',
+    answer: 'No. Files from your device are not uploaded. When you paste a link, your browser loads the video from the website that hosts it.',
+  },
+  {
+    question: 'Why does a video link not play?',
+    answer: 'The link must point to the video or stream itself, and its server must allow playback from other websites (CORS). A normal web page link will not work.',
+  },
+  {
+    question: 'Why does a HEVC or AV1 video stutter or fail?',
+    answer: 'Playback depends on your browser and device. Try an up-to-date browser. Very large or high-resolution videos need more powerful hardware.',
+  },
+  {
+    question: 'Can I add subtitles?',
+    answer: 'Yes. Open the player settings and add a subtitle file. Subtitles already inside the video are listed there too.',
+  },
+];
 ---
 
 <div class="flex flex-col gap-2">
 
-  <AccordionCard title="How to use this tool" defaultOpen={true} client:load>
+  <AccordionCard title="How to use the online video player" defaultOpen={true} client:load>
     <div class="flex flex-col gap-4 mt-2">
-      <div class="flex gap-4">
-        <div class="shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mt-1">1</div>
-        <div>
-          <h4 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">Add videos</h4>
-          <p class="text-slate-500 text-sm">Paste a video URL or upload files/folders from your device.</p>
+      {steps.map((step, stepIndex) => (
+        <div class="flex gap-4">
+          <div class="shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mt-1">{stepIndex + 1}</div>
+          <div>
+            <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">{step.title}</h3>
+            <p class="text-slate-500 text-sm">{step.text}</p>
+          </div>
         </div>
-      </div>
-      <div class="flex gap-4">
-        <div class="shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mt-1">2</div>
-        <div>
-          <h4 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">Play</h4>
-          <p class="text-slate-500 text-sm">The player card plays MKV, HEVC, AV1, HLS, DASH and more directly in your browser.</p>
-        </div>
-      </div>
-      <div class="flex gap-4">
-        <div class="shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mt-1">3</div>
-        <div>
-          <h4 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">Manage playlist</h4>
-          <p class="text-slate-500 text-sm">Click any item in the playlist card to switch videos. Remove items with the × button.</p>
-        </div>
-      </div>
+      ))}
     </div>
   </AccordionCard>
 
-  <AccordionCard title="Project Overview" client:load>
-    <p class="mb-4">
-      Video Player is a fully client-side media utility powered by Movi Player. It plays formats that native browser video elements cannot open — without a transcoding server.
+  <AccordionCard title="Play MKV, MP4, HEVC, AV1, HLS and DASH videos" client:load>
+    <p class="mb-4 text-sm">
+      This online video player opens videos right in your browser, including formats such as MKV that many browsers cannot play on their own. There is nothing to install and no file to convert.
     </p>
-    <p>
-      Everything runs locally in your browser. No uploads, no cloud processing, 100% private.
+    <ul class="list-disc pl-5 space-y-2 text-sm">
+      <li>Play files and folders from your device, or direct HLS, DASH and video links.</li>
+      <li>Switch audio tracks, subtitles and quality when the video includes them.</li>
+      <li>Change playback speed, loop, shuffle and picture fit.</li>
+      <li>Keep your playlist and position after a page refresh.</li>
+      <li>Watch in light or dark mode.</li>
+    </ul>
+  </AccordionCard>
+
+  <AccordionCard title="Privacy and storage" client:load>
+    <p class="mb-4 text-sm">
+      Your files are not uploaded. To restore your playlist, the player keeps a copy of your files and your position in this browser's storage.
+    </p>
+    <p class="text-sm">
+      Remove a video from the playlist to delete its saved copy, or clear this site's data to delete everything. Very large files may not fit in browser storage.
     </p>
   </AccordionCard>
 
-  <AccordionCard title="Under the hood (Architecture)" client:load>
-    <ul class="list-disc pl-5 space-y-2 mb-4 text-sm">
-      <li><strong class="text-slate-900 dark:text-white">Engine:</strong> Movi Player (FFmpeg WASM + WebCodecs + Shaka/dash.js/hls.js fallback).</li>
-      <li><strong class="text-slate-900 dark:text-white">React wrapper:</strong> <code>movi-player/react/slim</code> — typed props, slim WASM delivery.</li>
-      <li><strong class="text-slate-900 dark:text-white">Playlist:</strong> Built-in queue via the <code>playlist</code> prop; external playlist card syncs through <code>itemchange</code>.</li>
-      <li><strong class="text-slate-900 dark:text-white">State:</strong> React hooks + object-URL lifecycle management.</li>
+  <AccordionCard title="Common questions" client:load>
+    <div class="flex flex-col gap-4">
+      {questions.map((entry) => (
+        <div>
+          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">{entry.question}</h3>
+          <p class="text-slate-500 text-sm">{entry.answer}</p>
+        </div>
+      ))}
+    </div>
+  </AccordionCard>
+
+  <AccordionCard title="Under the hood" client:load>
+    <ul class="list-disc pl-5 space-y-2 text-sm">
+      <li><strong class="text-slate-900 dark:text-white">Engine:</strong> Movi Player, using FFmpeg WASM and WebCodecs.</li>
+      <li><strong class="text-slate-900 dark:text-white">Interface:</strong> React with the <code>movi-player/react/slim</code> wrapper.</li>
+      <li><strong class="text-slate-900 dark:text-white">Storage:</strong> IndexedDB for files, local storage for the playlist and position.</li>
     </ul>
-    <p>
-      Zero backend. Zero API keys. Zero cloud storage.
-    </p>
   </AccordionCard>
 
 </div>

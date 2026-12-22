@@ -138,10 +138,10 @@ export const tools: ToolConfig[] = [
 
   {
     slug: 'video-player',
-    displayName: 'Video Player',
-    displayDescription: 'Play MKV, HEVC, AV1, HLS, DASH and any video URL in your browser.',
-    seoTitle: 'Online Video Player - Play Any Format Privately',
-    seoDescription: 'Play MKV, HEVC, AV1, HLS and DASH videos without uploading. 100% private.',
+    displayName: 'Online Video Player',
+    displayDescription: 'Play MKV, MP4, HEVC, AV1, HLS and DASH videos from your device or a link.',
+    seoTitle: 'Online Video Player - Play MKV, HEVC, AV1 & HLS Files',
+    seoDescription: 'Play MKV, MP4, HEVC, AV1, HLS and DASH videos in your browser. Open a file or paste a link, with playlist, subtitles and resume. No file uploads.',
     category: 'media',
     accepts: null,
     component: () => import('@/tools/media/video-player'),

@@ -62,7 +62,7 @@ export function PlaylistCard({
           return (
             <li
               key={item.id}
-              className={`group flex items-center gap-2 rounded-xl pr-2 transition-colors ${
+              className={`flex items-center gap-2 rounded-xl pr-2 transition-colors ${
                 isActive ? 'bg-[#E8F0FE] dark:bg-[#8AB4F8]/15' : 'hover:bg-[#F1F3F4] dark:hover:bg-white/5'
               }`}
             >
@@ -92,9 +92,9 @@ export function PlaylistCard({
                 type="button"
                 onClick={() => onRemove(item.id)}
                 aria-label={`Remove ${item.title}`}
-                className="shrink-0 rounded-full p-2 text-[#9AA0A6] hover:text-red-500 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                className="shrink-0 rounded-full p-2 text-[#9AA0A6] transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
               >
-                <MdClose className="h-4 w-4" aria-hidden="true" />
+                <MdClose className="h-5 w-5" aria-hidden="true" />
               </button>
             </li>
           );

@@ -203,30 +203,41 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
         isCheckingUrl={isCheckingUrl}
       />
 
-      <StatusCard fileName={activePlaylistItem?.title || ''} />
+      {hasPlaylistItems && (
+        <>
+          <StatusCard
+            fileName={activePlaylistItem?.title || ''}
+            onRemove={() => {
+              if (activePlaylistItem) {
+                handleRemove(activePlaylistItem.id);
+              }
+            }}
+          />
 
-      {playbackError && (
-        <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-5 py-3 text-sm text-red-700 dark:text-red-400">
-          {playbackError}
-        </div>
+          {playbackError && (
+            <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-5 py-3 text-sm text-red-700 dark:text-red-400">
+              {playbackError}
+            </div>
+          )}
+
+          <PlayerCard
+            items={playlistItems}
+            activeIndex={activeIndex}
+            isAutoStart={isAutoStart}
+            playerRef={playerRef}
+            theme={toolkitTheme}
+          />
+
+          <PlaylistCard
+            items={playlistItems}
+            activeIndex={activeIndex}
+            onSelect={handleSelect}
+            onRemove={handleRemove}
+            isAutoplayNext={isAutoplayNext}
+            onToggleAutoplayNext={() => setIsAutoplayNext((previousValue) => !previousValue)}
+          />
+        </>
       )}
-
-      <PlayerCard
-        items={playlistItems}
-        activeIndex={activeIndex}
-        isAutoStart={isAutoStart}
-        playerRef={playerRef}
-        theme={toolkitTheme}
-      />
-
-      <PlaylistCard
-        items={playlistItems}
-        activeIndex={activeIndex}
-        onSelect={handleSelect}
-        onRemove={handleRemove}
-        isAutoplayNext={isAutoplayNext}
-        onToggleAutoplayNext={() => setIsAutoplayNext((previousValue) => !previousValue)}
-      />
     </div>
   );
 };
