@@ -7,9 +7,9 @@ let resvgInitializationPromise: Promise<void> | null = null;
 function initializeResvg(): Promise<void> {
   if (!resvgInitializationPromise) {
     resvgInitializationPromise = (async (): Promise<void> => {
-      const response = await fetch('/wasm/resvg/resvg_bg.wasm');
+      const response = await fetch('/wasm/resvg/index_bg.wasm');
       if (!response.ok) {
-        throw new Error('Failed to fetch resvg_bg.wasm');
+        throw new Error('Failed to fetch index_bg.wasm');
       }
       const resvgWasmBuffer = await response.arrayBuffer();
       const resvgWasmModule = await WebAssembly.compile(resvgWasmBuffer);

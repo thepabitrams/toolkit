@@ -3,8 +3,8 @@ import type { DecoderFunction, EncoderFunction } from './types';
 
 const codecInitializationPromises = new Map<string, Promise<void>>();
 
-async function downloadWasmArrayBuffer(filename: string): Promise<ArrayBuffer> {
-  const response = await fetch(`/wasm/jsquash/${filename}`);
+async function downloadWasmArrayBuffer(codec: string, filename: string): Promise<ArrayBuffer> {
+  const response = await fetch(`/wasm/jsquash/${codec}/${filename}`);
   if (!response.ok) {
     throw new Error(`Failed to fetch WASM module: ${filename} (Status: ${response.status})`);
   }
@@ -22,8 +22,8 @@ async function initializeJsquashCodec(mimeType: string): Promise<void> {
         const { init: initDecoder } = await import('@jsquash/jpeg/decode');
         const { init: initEncoder } = await import('@jsquash/jpeg/encode');
         const [decoderBuffer, encoderBuffer] = await Promise.all([
-          downloadWasmArrayBuffer('mozjpeg_dec.wasm'),
-          downloadWasmArrayBuffer('mozjpeg_enc.wasm'),
+          downloadWasmArrayBuffer('jpeg', 'mozjpeg_dec.wasm'),
+          downloadWasmArrayBuffer('jpeg', 'mozjpeg_enc.wasm'),
         ]);
         const [decoderModule, encoderModule] = await Promise.all([
           WebAssembly.compile(decoderBuffer),
@@ -35,7 +35,7 @@ async function initializeJsquashCodec(mimeType: string): Promise<void> {
       case 'image/png': {
         const { init: initDecoder } = await import('@jsquash/png/decode');
         const { init: initEncoder } = await import('@jsquash/png/encode');
-        const pngBuffer = await downloadWasmArrayBuffer('squoosh_png_bg.wasm');
+        const pngBuffer = await downloadWasmArrayBuffer('png', 'squoosh_png_bg.wasm');
         const pngModule = await WebAssembly.compile(pngBuffer);
         await Promise.all([initDecoder(pngModule), initEncoder(pngModule)]);
         break;
@@ -44,8 +44,8 @@ async function initializeJsquashCodec(mimeType: string): Promise<void> {
         const { init: initDecoder } = await import('@jsquash/webp/decode');
         const { init: initEncoder } = await import('@jsquash/webp/encode');
         const [decoderBuffer, encoderBuffer] = await Promise.all([
-          downloadWasmArrayBuffer('webp_dec.wasm'),
-          downloadWasmArrayBuffer('webp_enc.wasm'),
+          downloadWasmArrayBuffer('webp', 'webp_dec.wasm'),
+          downloadWasmArrayBuffer('webp', 'webp_enc.wasm'),
         ]);
         const [decoderModule, encoderModule] = await Promise.all([
           WebAssembly.compile(decoderBuffer),
