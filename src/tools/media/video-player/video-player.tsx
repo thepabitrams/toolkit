@@ -1,5 +1,6 @@
-// src/tools/media/video-player/video-player.tsx
+
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { MdErrorOutline } from 'react-icons/md';
 import type { MoviElement } from 'movi-player/element';
 import { useVideoPlayer } from './use-video-player';
 import { UploaderCard } from './uploader-card';
@@ -7,6 +8,8 @@ import { StatusCard } from './status-card';
 import { PlayerCard } from './player-card';
 import { PlaylistCard } from './playlist-card';
 import { useToolkitTheme } from './use-toolkit-theme';
+import { useToast } from '@/core/components/toast/useToast';
+import { ToastContainer } from '@/core/components/toast';
 import {
   readAutoplay,
   readPlayback,
@@ -32,15 +35,22 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
     removeItem,
   } = useVideoPlayer();
 
+  const { showToast } = useToast();
+
   const [activeIndex, setActiveIndex] = useState(() => {
     const savedItemId = readPlayback()?.activeItemId;
-    return Math.max(readPlaylist().findIndex((item) => item.id === savedItemId), 0);
+    return Math.max(
+      readPlaylist().findIndex((item) => item.id === savedItemId),
+      0
+    );
   });
+
   const resumeRef = useRef(readPlayback());
-  const [isAutoStart, setIsAutoStart] = useState(() => readPlaylist().length === 0);
+  const [isAutoStart, setIsAutoStart] = useState(
+    () => readPlaylist().length === 0
+  );
   const shouldStartPausedRef = useRef(!isAutoStart);
   const activeItemIdRef = useRef<string | undefined>(undefined);
-  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [isAutoplayNext, setIsAutoplayNext] = useState(readAutoplay);
   const playerRef = useRef<MoviElement | null>(null);
 
@@ -50,6 +60,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
 
   useEffect(() => {
     if (isRestoring) return;
+
     setActiveIndex((previousIndex) => {
       if (playlistItems.length === 0) return 0;
       return Math.min(previousIndex, playlistItems.length - 1);
@@ -63,9 +74,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
     const handleItemChange = (itemChangeEvent: Event): void => {
       const customEvent = itemChangeEvent as CustomEvent;
       const eventDetail = customEvent.detail as { index?: number };
+
       if (typeof eventDetail?.index === 'number') {
         setActiveIndex(eventDetail.index);
-        setPlaybackError(null);
       }
     };
 
@@ -75,37 +86,48 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
         title?: string;
         message?: string;
       };
-      setPlaybackError(
-        eventDetail?.message || eventDetail?.title || 'This video could not be played.'
+
+      showToast(
+        'error',
+        <MdErrorOutline />,
+        eventDetail?.title || 'Playback Error',
+        eventDetail?.message || 'This video could not be played.'
       );
     };
 
-    const handleError = (): void => {
-      setPlaybackError(
-        'Playback failed. The format or stream could not be decoded.'
-      );
-    };
-
-    const handlePlay = (): void => {
-      setPlaybackError(null);
+    const handleError = (errorEvent: Event): void => {
+      console.error('movi-player playback error:', errorEvent);
     };
 
     const handleNativeFallback = (): void => {
-      console.warn('movi-player fell back to native video. Check that movi.wasm loads.');
+      console.warn(
+        'movi-player fell back to native video. Check that movi.wasm loads.'
+      );
     };
 
     const savePosition = (): void => {
       const activeItemId = activeItemIdRef.current;
       const { currentTime } = playerElement;
-      if (!activeItemId || resumeRef.current || !Number.isFinite(currentTime)) return;
+
+      if (
+        !activeItemId ||
+        resumeRef.current ||
+        !Number.isFinite(currentTime)
+      ) {
+        return;
+      }
+
       writePlayback({ activeItemId, seconds: currentTime });
     };
 
     const resumePosition = (stateChangeEvent: Event): void => {
       const playerState = (stateChangeEvent as CustomEvent<string>).detail;
+
       if (playerState !== 'paused' && playerState !== 'playing') return;
+
       const resume = resumeRef.current;
       resumeRef.current = null;
+
       if (resume && resume.activeItemId === activeItemIdRef.current) {
         playerElement.currentTime = resume.seconds;
       }
@@ -113,6 +135,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
 
     const holdPaused = (stateChangeEvent: Event): void => {
       const playerState = (stateChangeEvent as CustomEvent<string>).detail;
+
       if (shouldStartPausedRef.current && playerState === 'playing') {
         playerElement.pause();
       }
@@ -133,7 +156,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
     playerElement.addEventListener('itemchange', handleItemChange);
     playerElement.addEventListener('errordisplay', handleErrorDisplay);
     playerElement.addEventListener('error', handleError);
-    playerElement.addEventListener('play', handlePlay);
 
     return (): void => {
       playerElement.removeEventListener('statechange', holdPaused);
@@ -146,12 +168,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
       playerElement.removeEventListener('itemchange', handleItemChange);
       playerElement.removeEventListener('errordisplay', handleErrorDisplay);
       playerElement.removeEventListener('error', handleError);
-      playerElement.removeEventListener('play', handlePlay);
     };
-  }, [hasPlaylistItems]);
+  }, [hasPlaylistItems, showToast]);
 
   useEffect(() => {
     writeAutoplay(isAutoplayNext);
+
     if (playerRef.current) {
       playerRef.current.autoAdvance = isAutoplayNext;
     }
@@ -160,17 +182,20 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
   const handleSelect = useCallback((itemIndex: number): void => {
     shouldStartPausedRef.current = false;
     setIsAutoStart(true);
-    setPlaybackError(null);
     setActiveIndex(itemIndex);
     playerRef.current?.playItem?.(itemIndex);
   }, []);
 
   const handleRemove = useCallback(
     (itemId: string): void => {
-      const removedIndex = playlistItems.findIndex((item) => item.id === itemId);
+      const removedIndex = playlistItems.findIndex(
+        (item) => item.id === itemId
+      );
+
       if (removedIndex < activeIndex) {
         setActiveIndex(activeIndex - 1);
       }
+
       resumeRef.current = readPlayback();
       removeItem(itemId);
     },
@@ -184,9 +209,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
 
   const handleAddUrl = async (videoUrl: string): Promise<boolean> => {
     const isUrlAdded = await addUrl(videoUrl);
+
     if (isUrlAdded) {
       resumeRef.current = readPlayback();
     }
+
     return isUrlAdded;
   };
 
@@ -195,49 +222,50 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = () => {
   activeItemIdRef.current = activePlaylistItem?.id;
 
   return (
-    <div className="flex w-full flex-col gap-6 py-2">
-      <UploaderCard
-        onAddUrl={handleAddUrl}
-        onAddFiles={handleAddFiles}
-        urlCheckError={urlCheckError}
-        isCheckingUrl={isCheckingUrl}
-      />
+    <>
+      {/* Global top-screen toast notifications */}
+      <ToastContainer />
 
-      {hasPlaylistItems && (
-        <>
-          <StatusCard
-            fileName={activePlaylistItem?.title || ''}
-            onRemove={() => {
-              if (activePlaylistItem) {
-                handleRemove(activePlaylistItem.id);
+      <div className="flex w-full flex-col gap-6 py-2">
+        <UploaderCard
+          onAddUrl={handleAddUrl}
+          onAddFiles={handleAddFiles}
+          urlCheckError={urlCheckError}
+          isCheckingUrl={isCheckingUrl}
+        />
+
+        {hasPlaylistItems && (
+          <>
+            <StatusCard
+              fileName={activePlaylistItem?.title || ''}
+              onRemove={() => {
+                if (activePlaylistItem) {
+                  handleRemove(activePlaylistItem.id);
+                }
+              }}
+            />
+
+            <PlayerCard
+              items={playlistItems}
+              activeIndex={activeIndex}
+              isAutoStart={isAutoStart}
+              playerRef={playerRef}
+              theme={toolkitTheme}
+            />
+
+            <PlaylistCard
+              items={playlistItems}
+              activeIndex={activeIndex}
+              onSelect={handleSelect}
+              onRemove={handleRemove}
+              isAutoplayNext={isAutoplayNext}
+              onToggleAutoplayNext={() =>
+                setIsAutoplayNext((previousValue) => !previousValue)
               }
-            }}
-          />
-
-          {playbackError && (
-            <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-5 py-3 text-sm text-red-700 dark:text-red-400">
-              {playbackError}
-            </div>
-          )}
-
-          <PlayerCard
-            items={playlistItems}
-            activeIndex={activeIndex}
-            isAutoStart={isAutoStart}
-            playerRef={playerRef}
-            theme={toolkitTheme}
-          />
-
-          <PlaylistCard
-            items={playlistItems}
-            activeIndex={activeIndex}
-            onSelect={handleSelect}
-            onRemove={handleRemove}
-            isAutoplayNext={isAutoplayNext}
-            onToggleAutoplayNext={() => setIsAutoplayNext((previousValue) => !previousValue)}
-          />
-        </>
-      )}
-    </div>
+            />
+          </>
+        )}
+      </div>
+    </>
   );
 };

@@ -1,6 +1,5 @@
-// src/tools/media/video-player/playlist-card.tsx
 import { MdClose, MdPlayArrow } from 'react-icons/md';
-import { Card } from '@/core/components/ui';
+import { Card, IconButton } from '@/core/components/ui';
 import type { PlaylistItem } from './types';
 
 interface PlaylistCardProps {
@@ -33,7 +32,10 @@ export function PlaylistCard({
   return (
     <Card className="p-0 overflow-hidden">
       <div className="flex items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
-        <h3 className="text-sm font-semibold text-[#202124] dark:text-white">Playlist</h3>
+        <h3 className="text-sm font-semibold text-[#202124] dark:text-white">
+          Playlist
+        </h3>
+
         <button
           type="button"
           role="switch"
@@ -44,7 +46,9 @@ export function PlaylistCard({
           Autoplay
           <span
             className={`relative h-5 w-9 rounded-full transition-colors ${
-              isAutoplayNext ? 'bg-[#1A73E8]' : 'bg-[#BDC1C6] dark:bg-gray-600'
+              isAutoplayNext
+                ? 'bg-[#1A73E8]'
+                : 'bg-[#BDC1C6] dark:bg-gray-600'
             }`}
           >
             <span
@@ -59,11 +63,14 @@ export function PlaylistCard({
       <ul className="flex max-h-96 flex-col gap-1 overflow-y-auto p-2">
         {items.map((item, itemIndex) => {
           const isActive = itemIndex === activeIndex;
+
           return (
             <li
               key={item.id}
               className={`flex items-center gap-2 rounded-xl pr-2 transition-colors ${
-                isActive ? 'bg-[#E8F0FE] dark:bg-[#8AB4F8]/15' : 'hover:bg-[#F1F3F4] dark:hover:bg-white/5'
+                isActive
+                  ? 'bg-[#E8F0FE] dark:bg-[#8AB4F8]/15'
+                  : 'hover:bg-[#F1F3F4] dark:hover:bg-white/5'
               }`}
             >
               <button
@@ -73,29 +80,48 @@ export function PlaylistCard({
                 className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left"
               >
                 <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg bg-[#202124] dark:bg-black">
-                  <MdPlayArrow className="h-6 w-6 text-white" aria-hidden="true" />
+                  <MdPlayArrow
+                    className="h-6 w-6 text-white"
+                    aria-hidden="true"
+                  />
                 </span>
+
                 <span className="min-w-0">
                   <span
                     className={`block truncate text-sm font-medium ${
-                      isActive ? 'text-[#1A73E8] dark:text-[#8AB4F8]' : 'text-[#202124] dark:text-gray-200'
+                      isActive
+                        ? 'text-[#1A73E8] dark:text-[#8AB4F8]'
+                        : 'text-[#202124] dark:text-gray-200'
                     }`}
                   >
                     {item.title}
                   </span>
+
                   <span className="block text-xs text-[#5F6368] dark:text-gray-400">
-                    {isActive ? 'Now playing' : item.isObjectUrl ? 'Device file' : 'Web link'}
+                    {isActive
+                      ? 'Now playing'
+                      : item.isObjectUrl
+                        ? 'Device file'
+                        : 'Web link'}
                   </span>
                 </span>
               </button>
-              <button
-                type="button"
+
+              <IconButton
+                variant="standard"
+                size="md"
                 onClick={() => onRemove(item.id)}
-                aria-label={`Remove ${item.title}`}
-                className="shrink-0 rounded-full p-2 text-[#9AA0A6] transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                ariaLabel={`Remove ${item.title}`}
+                title="Remove video"
+                className="
+                  shrink-0
+                  !text-[#9AA0A6]
+                  hover:!bg-red-50 hover:!text-red-500
+                  dark:hover:!bg-red-900/20
+                "
               >
-                <MdClose className="h-5 w-5" aria-hidden="true" />
-              </button>
+                <MdClose className="w-5 h-5" aria-hidden="true" />
+              </IconButton>
             </li>
           );
         })}

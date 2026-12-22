@@ -1,6 +1,7 @@
-// src/tools/media/video-player/uploader-card.tsx
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MdErrorOutline } from 'react-icons/md';
 import { Card } from '@/core/components/ui';
+import { useToast } from '@/core/components/toast/useToast';
 
 interface UploaderCardProps {
   onAddUrl: (url: string) => Promise<boolean>;
@@ -18,11 +19,25 @@ export function UploaderCard({
   const [videoUrl, setVideoUrl] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!urlCheckError) return;
+
+    showToast(
+      'error',
+      <MdErrorOutline />,
+      'Video Error',
+      urlCheckError
+    );
+  }, [urlCheckError, showToast]);
 
   const handlePlayClick = async (): Promise<void> => {
     const trimmedUrl = videoUrl.trim();
     if (!trimmedUrl || isCheckingUrl) return;
+
     const isUrlAdded = await onAddUrl(trimmedUrl);
+
     if (isUrlAdded) {
       setVideoUrl('');
     }
@@ -78,39 +93,29 @@ export function UploaderCard({
           {...({ webkitdirectory: '' } as Record<string, string>)}
         />
 
-        <hr className="border-gray-200 dark:border-gray-700" />
+        <div className="flex items-center gap-2 h-12 p-1 pl-4 rounded-lg border border-[#DADCE0] dark:border-gray-700 bg-white dark:bg-gray-900 focus-within:border-[#1A73E8] focus-within:ring-1 focus-within:ring-[#1A73E8] transition-colors">
+          <input
+            type="url"
+            value={videoUrl}
+            onChange={(changeEvent) => setVideoUrl(changeEvent.target.value)}
+            onKeyDown={(keyboardEvent) => {
+              if (keyboardEvent.key === 'Enter') {
+                void handlePlayClick();
+              }
+            }}
+            placeholder="Paste a direct video link"
+            aria-label="Video URL"
+            disabled={isCheckingUrl}
+            className="flex-1 h-full bg-transparent text-sm text-[#202124] dark:text-white placeholder:text-[#9AA0A6] focus:outline-none disabled:opacity-60"
+          />
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 h-12 p-1 pl-4 rounded-lg border border-[#DADCE0] dark:border-gray-700 bg-white dark:bg-gray-900 focus-within:border-[#1A73E8] focus-within:ring-1 focus-within:ring-[#1A73E8] transition-colors">
-            <input
-              type="url"
-              value={videoUrl}
-              onChange={(changeEvent) => setVideoUrl(changeEvent.target.value)}
-              onKeyDown={(keyboardEvent) => {
-                if (keyboardEvent.key === 'Enter') {
-                  void handlePlayClick();
-                }
-              }}
-              placeholder="Paste a direct video link"
-              aria-label="Video URL"
-              disabled={isCheckingUrl}
-              className="flex-1 h-full bg-transparent text-sm text-[#202124] dark:text-white placeholder:text-[#9AA0A6] focus:outline-none disabled:opacity-60"
-            />
-
-            <button
-              onClick={() => void handlePlayClick()}
-              disabled={!videoUrl.trim() || isCheckingUrl}
-              className="h-full px-5 text-sm font-medium rounded-md bg-[#1A73E8] text-white hover:bg-[#1557B0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
-            >
-              {isCheckingUrl ? 'Checking...' : 'Play'}
-            </button>
-          </div>
-
-          {urlCheckError && (
-            <p className="text-xs text-red-600 dark:text-red-400 px-1">
-              {urlCheckError}
-            </p>
-          )}
+          <button
+            onClick={() => void handlePlayClick()}
+            disabled={!videoUrl.trim() || isCheckingUrl}
+            className="h-full px-5 text-sm font-medium rounded-md bg-[#1A73E8] text-white hover:bg-[#1557B0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+          >
+            {isCheckingUrl ? 'Checking...' : 'Play'}
+          </button>
         </div>
       </div>
     </Card>

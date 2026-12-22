@@ -1,6 +1,5 @@
-// src/tools/media/video-player/status-card.tsx
 import { MdClose } from 'react-icons/md';
-import { Card } from '@/core/components/ui';
+import { Card, IconButton } from '@/core/components/ui';
 
 interface StatusCardProps {
   fileName: string;
@@ -25,19 +24,27 @@ export function StatusCard({ fileName, onRemove }: StatusCardProps): React.JSX.E
           <p className="text-xs font-medium uppercase tracking-wide text-[#5F6368] dark:text-gray-400">
             Now playing
           </p>
+
           <p className="text-sm font-medium text-[#202124] dark:text-white truncate">
             {fileName}
           </p>
         </div>
-        <button
-          type="button"
+
+        <IconButton
+          variant="standard"
+          size="md"
           onClick={onRemove}
+          ariaLabel={`Remove ${fileName}`}
           title="Remove video"
-          aria-label={`Remove ${fileName}`}
-          className="shrink-0 rounded-full p-2 text-[#9AA0A6] transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+          className="
+            shrink-0
+            !text-[#9AA0A6]
+            hover:!bg-red-50 hover:!text-red-500
+            dark:hover:!bg-red-900/20
+          "
         >
-          <MdClose className="h-5 w-5" aria-hidden="true" />
-        </button>
+          <MdClose className="w-5 h-5" aria-hidden="true" />
+        </IconButton>
       </div>
     </Card>
   );
