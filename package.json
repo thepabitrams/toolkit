@@ -1,3 +1,4 @@
+
 {
   "name": "toolkit",
   "type": "module",
@@ -7,6 +8,8 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "postinstall": "node scripts/wasm/sync-wasm-assets.mjs",
+    "prebuild": "node scripts/wasm/sync-wasm-assets.mjs",
     "build": "astro build",
     "preview": "pnpm run build && wrangler dev",
     "astro": "astro",
